@@ -1057,7 +1057,7 @@
     var sh = shipInfo(pr.total);
     var afterCoupon = Math.max(0, pr.total - coupOff);
     var grand = sh.known ? afterCoupon + sh.fee : afterCoupon;
-    if ($("#cartCount")) { $("#cartCount").textContent = n === 1 ? "قطعة واحدة" : (n + " قطعة"); }
+    if ($("#cartCount")) { $("#cartCount").textContent = n === 1 ? "قطعة واحدة" : (n === 2 ? "قطعتين" : (n <= 10 ? n + " قطع" : n + " قطعة")); }
     $("#cartSub").textContent = money(pr.total);
     $("#cartShip").textContent = sh.needGov ? "اختار المحافظة"
       : (sh.free ? "مجاني" : (sh.known ? money(sh.fee) : "بيتحدد على واتساب"));
@@ -1570,6 +1570,7 @@
             date: new Date().toLocaleDateString("ar-EG"),
             items: (p.items || []).map(function (x) { return x.title + " × " + x.qty; }).join("، ")
           });
+          initTrack();
         }
         window.open(waLink(res.text), "_blank");
         state.priceIssues = [];
@@ -2533,21 +2534,29 @@
     });
   }
 
+  var trackWired = false;
+
+  // بيتنادى أول تحميل وكمان بعد أي أوردر جديد، عشان قسم التتبع يظهر على طول
   function initTrack() {
     var sec = $("#track");
     if (!sec) { return; }
-    if (!apiOn() && !localOrders().length) { sec.hidden = true; return; }
-    sec.hidden = false;
+    var has = apiOn() || localOrders().length > 0;
+    sec.hidden = !has;
+    var hb = $("#trackBtn");
+    if (hb) { hb.hidden = !has; }
+    if (!has) { return; }
+
     var lo = lastOrder();
     if (lo) {
       if ($("#tNo") && !$("#tNo").value) { $("#tNo").value = lo.no || ""; }
       if ($("#tPhone") && !$("#tPhone").value) { $("#tPhone").value = lo.phone || ""; }
     }
+    if (trackWired) { return; }
+    trackWired = true;
+
     var btn = $("#tBtn");
     if (btn) { btn.addEventListener("click", doTrack); }
-    var hb = $("#trackBtn");
     if (hb) {
-      hb.hidden = false;
       hb.addEventListener("click", function () {
         sec.hidden = false;
         sec.scrollIntoView({ behavior: "smooth", block: "start" });
