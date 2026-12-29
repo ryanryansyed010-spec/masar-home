@@ -889,9 +889,8 @@
     if (b.image) {
       return '<div class="' + cls + '"><img src="' + esc(b.image) + '" alt="" loading="lazy"></div>';
     }
-    // لون القسم ثابت، ودرجته بتختلف شوية من منتج للتاني
-    var ci = hashStr(b.category || "متنوع");
-    var p = PALETTE[(ci * 3 + hashStr(b.title) % 3) % PALETTE.length];
+    // كل منتج بياخد درجة لون من الباليتة حسب اسمه (نفس فكرة أغلفة مسار)
+    var p = PALETTE[hashStr(b.title) % PALETTE.length];
     return '<div class="' + cls + '" style="background:linear-gradient(155deg,' + p[0] + ',' + p[1] + ')">' +
       '<span class="cover-frame"></span>' +
       (b.icon ? '<span class="cover-icon" aria-hidden="true">' + esc(b.icon) + '</span>' : '') +
