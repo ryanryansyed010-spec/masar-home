@@ -159,7 +159,7 @@
         id: b.id || ("b" + (i + 1)),
         title: b.title || "بدون اسم",
         author: b.author || "",
-        category: b.category || "روايات",
+        category: b.category || "متنوع",
         price: Number(b.price) || 0,
         desc: b.desc || "",
         available: b.available !== false,
@@ -2282,8 +2282,8 @@
     var cc = catCounts(), box = $("#lists"), html;
     var cats = cc.cats.filter(function (c) { return cc.counts[c] >= 3; }).slice(0, 9);
     if (cats.length < 2) { box.hidden = true; return; }
-    html = '<section class="rail"><div class="rail-head"><h2>قوائم قراءة</h2>' +
-      '<span class="rail-sub">اختار موضوع وابدأ من منتج</span></div><div class="rail-scroll">';
+    html = '<section class="rail"><div class="rail-head"><h2>أقسام المتجر</h2>' +
+      '<span class="rail-sub">اختار القسم وشوف اللي فيه</span></div><div class="rail-scroll">';
     cats.forEach(function (c) {
       var sample = state.books.filter(function (b) { return b.category === c; }).slice(0, 3);
       html += '<button type="button" class="list-card" data-list="' + esc(c) + '">' +
@@ -2314,7 +2314,7 @@
   function openList(cat) {
     if (!cat) { return; }
     state.listCat = cat;
-    $("#listTitle").textContent = "قائمة قراءة: " + cat;
+    $("#listTitle").textContent = cat;
     renderListBody();
     $("#listSheet").hidden = false;
     $("#listSheet").setAttribute("aria-hidden", "false");
@@ -2569,7 +2569,7 @@
 
   function revListHTML(d) {
     if (!d || !d.count) {
-      return '<p class="rev-none">مفيش تقييمات للمنتج ده لسه. لو قريته، قيّمه وانت أول واحد.</p>';
+      return '<p class="rev-none">مفيش تقييمات للمنتج ده لسه. لو استخدمته، قيّمه وانت أول واحد.</p>';
     }
     return (d.reviews || []).map(function (r) {
       return '<div class="rev-item"><div class="rev-line">' + starsHTML(r.s) +
