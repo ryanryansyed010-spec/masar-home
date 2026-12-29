@@ -889,7 +889,9 @@
     if (b.image) {
       return '<div class="' + cls + '"><img src="' + esc(b.image) + '" alt="" loading="lazy"></div>';
     }
-    var p = PALETTE[hashStr(b.category || b.title) % PALETTE.length];
+    // لون القسم ثابت، ودرجته بتختلف شوية من منتج للتاني
+    var ci = hashStr(b.category || "متنوع");
+    var p = PALETTE[(ci * 3 + hashStr(b.title) % 3) % PALETTE.length];
     return '<div class="' + cls + '" style="background:linear-gradient(155deg,' + p[0] + ',' + p[1] + ')">' +
       '<span class="cover-frame"></span>' +
       (b.icon ? '<span class="cover-icon" aria-hidden="true">' + esc(b.icon) + '</span>' : '') +
