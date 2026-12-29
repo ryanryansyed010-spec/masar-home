@@ -20,14 +20,14 @@
     deliveryNote: ""
   }, window.SITE_CONFIG || {});
 
-  var LS_CART = "masar_cart_v1";
-  var LS_META = "masar_cart_meta_v1";
-  var LS_ORDER = "masar_order_v1";
-  var LS_CACHE = { books: "masar_cache_books_v1", settings: "masar_cache_settings_v1", offers: "masar_cache_offers_v1", orders: "masar_cache_orders_v1", coupons: "masar_cache_coupons_v1", picks: "masar_cache_picks_v1", shipping: "masar_cache_shipping_v1" };
-  var LS_FAV = "masar_favs_v1";
-  var LS_THEME = "masar_theme_v1";
-  var LS_COUPON = "masar_coupon_v1";
-  var LS_GOV = "masar_ship_gov_v1";
+  var LS_CART = "masarhome_cart_v1";
+  var LS_META = "masarhome_cart_meta_v1";
+  var LS_ORDER = "masarhome_order_v1";
+  var LS_CACHE = { books: "masarhome_cache_products_v1", settings: "masarhome_cache_settings_v1", offers: "masarhome_cache_offers_v1", orders: "masarhome_cache_orders_v1", coupons: "masarhome_cache_coupons_v1", picks: "masarhome_cache_picks_v1", shipping: "masarhome_cache_shipping_v1" };
+  var LS_FAV = "masarhome_favs_v1";
+  var LS_THEME = "masarhome_theme_v1";
+  var LS_COUPON = "masarhome_coupon_v1";
+  var LS_GOV = "masarhome_ship_gov_v1";
   var PAGE = 24;
 
   var state = {
@@ -1057,7 +1057,7 @@
     var sh = shipInfo(pr.total);
     var afterCoupon = Math.max(0, pr.total - coupOff);
     var grand = sh.known ? afterCoupon + sh.fee : afterCoupon;
-    if ($("#cartCount")) { $("#cartCount").textContent = n === 1 ? "قطعة واحدة" : (n + " منتجات"); }
+    if ($("#cartCount")) { $("#cartCount").textContent = n === 1 ? "قطعة واحدة" : (n + " قطعة"); }
     $("#cartSub").textContent = money(pr.total);
     $("#cartShip").textContent = sh.needGov ? "اختار المحافظة"
       : (sh.free ? "مجاني" : (sh.known ? money(sh.fee) : "بيتحدد على واتساب"));
@@ -2357,7 +2357,7 @@
   }
 
   /* ---------- خدمة الطلبات (Apps Script) ---------- */
-  var LS_LAST = "masar_last_order_v1";
+  var LS_LAST = "masarhome_last_order_v1";
   var LS_MYORDERS = "masar_home_orders_v1";
 
   function localOrders() {

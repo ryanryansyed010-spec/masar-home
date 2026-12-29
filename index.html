@@ -32,7 +32,7 @@
   /* الوضع الليلي: بنحدد الثيم قبل ما الصفحة ترسم عشان ما يحصلش وميض */
   (function () {
     var t = "";
-    try { t = localStorage.getItem("masar_theme_v1") || ""; } catch (e) {}
+    try { t = localStorage.getItem("masarhome_theme_v1") || ""; } catch (e) {}
     if (t !== "dark" && t !== "light") {
       t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
     }
