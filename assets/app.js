@@ -323,8 +323,20 @@
     return "background:linear-gradient(150deg," + a + "," + b + ");color:" + m.fg;
   }
 
+  function imgFor(it) {
+    var map = window.PRODUCT_IMAGES || {};
+    var src = it.image || map[it.title] || map[norm(it.title)];
+    return src ? String(src) : "";
+  }
+
   function tileHTML(it, cls) {
     var m = catMeta(it.category);
+    var src = imgFor(it);
+    if (src) {
+      return '<div class="' + cls + ' tile photo">' +
+        '<img src="' + esc(src) + '" alt="' + esc(it.title) + '" loading="lazy" decoding="async">' +
+      '</div>';
+    }
     return '<div class="' + cls + ' tile" style="' + toneStyle(it.category, it.id) + '">' +
       '<span class="tile-ic" aria-hidden="true">' + (ICONS[m.ic] || ICONS.dot) + '</span>' +
     '</div>';
