@@ -1,164 +1,301 @@
-/* ============================================================
-   صفحة الإدارة — مسار هوم
-   بتقرأ الطلبات المسجّلة على الجهاز (نفس المفتاح اللي الموقع بيكتب فيه)
-   ============================================================ */
+/* ==========================================================================
+   مسار هوم — لوحة إدارة المنتجات
+   التعديلات بتتحفظ في localStorage بنفس المفتاح اللي المتجر بيقرأ منه
+   ========================================================================== */
 (function () {
+  "use strict";
+
   var CFG = window.SITE_CONFIG || {};
-  var LS_ORDERS = "masar_home_orders_v1";
-  var LS_UNLOCK = "masar_home_admin_v1";
+  var LOCAL = Array.isArray(window.BOOKS) ? window.BOOKS : [];
+  var KEY = "mh_products_v1";
+  var SESSION = "mh_admin_ok";
+  var CODE = String(CFG.adminCode || "MASAR2027");
 
-  var $ = function (s) { return document.querySelector(s); };
+  var state = { items: [], editId: null, q: "", cat: "" };
 
-  function money(n) {
-    var v = Math.round(Number(n) || 0);
-    return v.toLocaleString("ar-EG") + " " + (CFG.currency || "ج.م");
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  var AR = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+  function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
+  function norm(s) { return String(s == null ? "" : s).trim().replace(/\s+/g, " ").toLowerCase(); }
+  function hashId(s) {
+    var h = 5381;
+    for (var i = 0; i < s.length; i++) { h = ((h << 5) + h + s.charCodeAt(i)) | 0; }
+    return Math.abs(h).toString(36);
+  }
+  function toNum(v) {
+    var n = parseFloat(String(v == null ? "" : v).replace(/[^\d.\-]/g, ""));
+    return isNaN(n) ? 0 : n;
   }
 
-  function orders() {
-    try { return JSON.parse(localStorage.getItem(LS_ORDERS) || "[]") || []; } catch (e) { return []; }
-  }
-  function saveOrders(list) {
-    try { localStorage.setItem(LS_ORDERS, JSON.stringify(list.slice(0, 300))); } catch (e) {}
-  }
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
+  function toast(msg) {
+    var t = $("#toast");
+    if (!t) { return; }
+    t.textContent = msg;
+    t.classList.add("on");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove("on"); }, 2000);
   }
 
-  /* ---------- بوابة الكود ---------- */
+  /* ---------- التخزين ---------- */
+  function readStore() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (raw && Array.isArray(raw.items)) { return raw.items; }
+    } catch (e) {}
+    return null;
+  }
+  function writeStore(items) {
+    try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), items: items })); } catch (e) {}
+  }
+  function baseItems() {
+    return LOCAL.map(function (b, i) {
+      return {
+        id: b.id || ("l" + i),
+        title: String(b.title || "").trim(),
+        brand: String(b.author || "").trim(),
+        category: String(b.category || "أدوات").trim(),
+        price: Math.round(toNum(b.price)),
+        desc: String(b.desc || "").trim(),
+        available: b.available !== false,
+        qty: typeof b.qty === "number" ? b.qty : null,
+        discount: Math.max(0, Math.min(95, toNum(b.discount))),
+        icon: String(b.icon || "").trim()
+      };
+    }).filter(function (b) { return b.title; });
+  }
+
+  /* ---------- الدخول ---------- */
   function unlock() {
     $("#gate").hidden = true;
     $("#panel").hidden = false;
+    $("#logoutBtn").hidden = false;
+    start();
+  }
+
+  function bindGate() {
+    var go = function () {
+      var v = $("#codeInput").value.trim();
+      if (v === CODE) {
+        try { sessionStorage.setItem(SESSION, "1"); } catch (e) {}
+        $("#gateErr").textContent = "";
+        unlock();
+      } else {
+        $("#gateErr").textContent = "الكود غلط، جرّب تاني";
+        $("#codeInput").value = "";
+        $("#codeInput").focus();
+      }
+    };
+    $("#loginBtn").addEventListener("click", go);
+    $("#codeInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { go(); } });
+    $("#logoutBtn").addEventListener("click", function () {
+      try { sessionStorage.removeItem(SESSION); } catch (e) {}
+      location.reload();
+    });
+  }
+
+  /* ---------- الجدول ---------- */
+  function render() {
+    var q = norm(state.q);
+    var rows = state.items.filter(function (it) {
+      if (state.cat && it.category !== state.cat) { return false; }
+      if (!q) { return true; }
+      return norm(it.title).indexOf(q) > -1 || norm(it.brand).indexOf(q) > -1;
+    });
+
+    $("#admCount").textContent = ar(state.items.length) + " منتج في القائمة — بيظهر " + ar(rows.length);
+    $("#admRows").innerHTML = rows.length ? rows.map(function (it) {
+      var price = it.discount ? Math.round(it.price * (100 - it.discount) / 100) : it.price;
+      return '<tr data-id="' + esc(it.id) + '">' +
+        '<td class="t-title">' + esc(it.title) + (it.brand ? '<div style="font-size:11px;color:var(--muted);font-weight:600">' + esc(it.brand) + '</div>' : '') + '</td>' +
+        '<td>' + esc(it.category) + '</td>' +
+        '<td class="t-num">' + ar(price) + (it.discount ? ' <span style="font-size:11px;color:var(--muted)">من ' + ar(it.price) + '</span>' : '') + '</td>' +
+        '<td>' + (it.qty == null ? "مفتوح" : ar(it.qty)) + '</td>' +
+        '<td>' + (it.discount ? ar(it.discount) + '٪' : "—") + '</td>' +
+        '<td><span class="adm-badge ' + (it.available ? "on" : "off") + '">' + (it.available ? "متوفر" : "نافد") + '</span></td>' +
+        '<td style="white-space:nowrap">' +
+          '<button class="adm-btn" data-edit="' + esc(it.id) + '">تعديل</button> ' +
+          '<button class="adm-btn" data-toggle="' + esc(it.id) + '">' + (it.available ? "وقّف" : "فعّل") + '</button> ' +
+          '<button class="adm-btn danger" data-del="' + esc(it.id) + '">حذف</button>' +
+        '</td>' +
+      '</tr>';
+    }).join("") : '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:26px">مفيش منتجات مطابقة</td></tr>';
+
+    var cats = {};
+    state.items.forEach(function (it) { cats[it.category] = 1; });
+    var sel = $("#admCat");
+    var cur = sel.value;
+    sel.innerHTML = '<option value="">كل الأقسام</option>' + Object.keys(cats).map(function (c) {
+      return '<option' + (c === cur ? " selected" : "") + '>' + esc(c) + '</option>';
+    }).join("");
+  }
+
+  /* ---------- الفورم ---------- */
+  function resetForm() {
+    state.editId = null;
+    $("#formTitle").textContent = "إضافة منتج جديد";
+    $("#saveBtn").textContent = "أضف المنتج";
+    $("#cancelEdit").hidden = true;
+    ["fTitle", "fBrand", "fPrice", "fQty", "fDisc", "fDesc"].forEach(function (id) { $("#" + id).value = ""; });
+    $("#fCat").value = "مطبخ";
+  }
+
+  function fillForm(it) {
+    state.editId = it.id;
+    $("#formTitle").textContent = "تعديل: " + it.title;
+    $("#saveBtn").textContent = "احفظ التعديل";
+    $("#cancelEdit").hidden = false;
+    $("#fTitle").value = it.title;
+    $("#fBrand").value = it.brand || "";
+    $("#fCat").value = it.category;
+    $("#fPrice").value = it.price;
+    $("#fQty").value = it.qty == null ? "" : it.qty;
+    $("#fDisc").value = it.discount || "";
+    $("#fDesc").value = it.desc || "";
+    $("#fTitle").focus();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function saveForm(e) {
+    e.preventDefault();
+    var title = $("#fTitle").value.trim();
+    var price = Math.round(toNum($("#fPrice").value));
+    if (!title) { toast("اكتب اسم المنتج"); return; }
+    if (price <= 0) { toast("اكتب سعر صحيح"); return; }
+
+    var qtyRaw = $("#fQty").value.trim();
+    var qty = qtyRaw === "" ? null : Math.max(0, Math.round(toNum(qtyRaw)));
+    var data = {
+      title: title,
+      brand: $("#fBrand").value.trim(),
+      category: $("#fCat").value,
+      price: price,
+      desc: $("#fDesc").value.trim(),
+      qty: qty,
+      discount: Math.max(0, Math.min(95, Math.round(toNum($("#fDisc").value)))),
+      available: qty === null ? true : qty > 0
+    };
+
+    if (state.editId) {
+      state.items = state.items.map(function (it) {
+        return it.id === state.editId ? Object.assign({}, it, data) : it;
+      });
+      toast("اتحفظ التعديل");
+    } else {
+      var id = "a" + hashId(norm(title) + "|" + Date.now());
+      state.items = [{ id: id, icon: "" }].map(function (o) { return Object.assign(o, data); }).concat(state.items);
+      toast("اتضاف المنتج");
+    }
+    writeStore(state.items);
+    resetForm();
     render();
   }
-  function tryGate() {
-    var want = String(CFG.adminCode || "").trim();
-    var got = String($("#code").value || "").trim();
-    if (!want) { $("#gateMsg").textContent = "مفيش كود متظبط في data/config.js"; return; }
-    if (got && got === want) {
-      try { sessionStorage.setItem(LS_UNLOCK, "1"); } catch (e) {}
-      $("#gateMsg").textContent = "";
-      unlock();
-      return;
-    }
-    $("#gateMsg").textContent = "الكود غلط، جرّب تاني.";
-  }
 
-  /* ---------- الأرقام ---------- */
-  function render() {
-    var list = orders();
-    var live = list.filter(function (o) { return String(o.status || "").indexOf("ملغ") < 0; });
-    var sales = live.reduce(function (s, o) {
-      return s + (Number(o.total) || 0) + (Number(o.ship) || 0);
-    }, 0);
-    var avg = live.length ? Math.round(sales / live.length) : 0;
-    var weekAgo = Date.now() - 7 * 86400000;
-    var week = live.filter(function (o) {
-      var t = Date.parse(String(o.ts || "")) || 0;
-      return t && t >= weekAgo;
-    });
-
-    $("#stats").innerHTML = [
-      ["عدد الطلبات", live.length],
-      ["إجمالي المبيعات", money(sales)],
-      ["متوسط الطلب", money(avg)],
-      ["آخر ٧ أيام", week.length]
-    ].map(function (x) {
-      return '<div class="stat"><b>' + esc(x[1]) + '</b><span>' + esc(x[0]) + '</span></div>';
-    }).join("");
-
-    // الأكثر طلبًا
-    var counts = {}, names = {};
-    live.forEach(function (o) {
-      String(o.items || "").split("،").forEach(function (part) {
-        var m = part.match(/^\s*(.+?)\s*×\s*(\d+)\s*$/);
-        if (!m) { return; }
-        var name = m[1], q = Number(m[2]) || 0;
-        counts[name] = (counts[name] || 0) + q;
-      });
-    });
-    var top = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).slice(0, 6);
-    $("#top").innerHTML = top.length
-      ? top.map(function (n) {
-          return '<div class="top-item"><span>' + esc(n) + '</span><b>' + counts[n] + ' قطعة</b></div>';
-        }).join("")
-      : '<p class="empty">لسه مفيش طلبات مسجّلة على الجهاز ده.</p>';
-
-    $("#countLine").textContent = list.length ? (list.length + " طلب") : "";
-
-    if (!list.length) {
-      $("#tbl").innerHTML = '<p class="empty">مفيش طلبات لسه. اعمل أوردر من الموقع وهيتسجل هنا على طول.</p>';
-      return;
-    }
-
-    var rows = list.map(function (o, i) {
-      var statuses = ["اتأكد", "اترتب", "اتشحن", "اتسلم", "ملغي"];
-      var opts = statuses.map(function (s) {
-        return '<option value="' + s + '"' + (String(o.status || "") === s ? " selected" : "") + '>' + s + '</option>';
-      }).join("");
-      return '<tr>' +
-        '<td><b dir="ltr">' + esc(o.no) + '</b><div class="mini">' + esc(o.date || "") + '</div></td>' +
-        '<td>' + esc(o.name) + '<div class="mini" dir="ltr">' + esc(o.phone) + '</div></td>' +
-        '<td>' + esc(o.gov || "—") + '<div class="mini">' + esc(o.addr || "") + '</div></td>' +
-        '<td>' + esc(o.items || "") + '</td>' +
-        '<td><b>' + money((Number(o.total) || 0) + (Number(o.ship) || 0)) + '</b>' +
-          '<div class="mini">شحن: ' + (o.ship === "" || o.ship == null ? "—" : money(o.ship)) + '</div></td>' +
-        '<td><select class="st" data-i="' + i + '">' + opts + '</select></td>' +
-        '</tr>';
-    }).join("");
-
-    $("#tbl").innerHTML = '<table><thead><tr>' +
-      '<th>الأوردر</th><th>العميل</th><th>المحافظة والعنوان</th><th>المنتجات</th><th>الإجمالي</th><th>الحالة</th>' +
-      '</tr></thead><tbody>' + rows + '</tbody></table>';
-
-    Array.prototype.forEach.call(document.querySelectorAll("select.st"), function (sel) {
-      sel.addEventListener("change", function () {
-        var i = Number(sel.getAttribute("data-i"));
-        var all = orders();
-        if (!all[i]) { return; }
-        all[i].status = sel.value;
-        saveOrders(all);
-        render();
-      });
-    });
-  }
-
-  /* ---------- تصدير CSV (بيفتح في إكسل) ---------- */
-  function exportCSV() {
-    var list = orders();
-    if (!list.length) { return; }
-    var head = ["رقم الأوردر", "التاريخ", "الاسم", "الموبايل", "المحافظة", "العنوان", "المنتجات", "الإجمالي", "الشحن", "الحالة"];
-    var lines = [head.join(",")];
-    list.forEach(function (o) {
-      var cells = [
-        o.no, o.date, o.name, o.phone, o.gov, o.addr, o.items,
-        (Number(o.total) || 0), (Number(o.ship) || 0), o.status
-      ].map(function (v) {
-        var s = String(v == null ? "" : v).replace(/"/g, '""');
-        return '"' + s + '"';
-      });
-      lines.push(cells.join(","));
-    });
-    var blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  /* ---------- التصدير والاستيراد ---------- */
+  function exportJSON() {
+    var blob = new Blob([JSON.stringify({ items: state.items }, null, 2)], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "masar-home-orders-" + new Date().toISOString().slice(0, 10) + ".csv";
+    a.download = "masar-home-products.json";
     document.body.appendChild(a);
     a.click();
-    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    toast("نزلت نسخة من المنتجات");
   }
 
-  /* ---------- تشغيل ---------- */
-  $("#brandName").textContent = CFG.brand || "مسار هوم";
-  $("#brandMark").textContent = String(CFG.brand || "م").trim().charAt(0);
-  document.title = "إدارة المتجر — " + (CFG.brand || "مسار هوم");
-  $("#gateBtn").addEventListener("click", tryGate);
-  $("#code").addEventListener("keydown", function (e) { if (e.key === "Enter") { tryGate(); } });
-  $("#csvBtn").addEventListener("click", exportCSV);
-  $("#reloadBtn").addEventListener("click", render);
+  function importJSON(file) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var data = JSON.parse(String(fr.result));
+        var items = Array.isArray(data) ? data : (data.items || []);
+        if (!items.length) { throw new Error("empty"); }
+        state.items = items.map(function (it, i) {
+          return {
+            id: it.id || ("i" + i),
+            title: String(it.title || "").trim(),
+            brand: String(it.brand || it.author || "").trim(),
+            category: String(it.category || "أدوات").trim(),
+            price: Math.round(toNum(it.price)),
+            desc: String(it.desc || "").trim(),
+            available: it.available !== false,
+            qty: typeof it.qty === "number" ? it.qty : null,
+            discount: Math.max(0, Math.min(95, toNum(it.discount))),
+            icon: String(it.icon || "").trim()
+          };
+        }).filter(function (x) { return x.title && x.price > 0; });
+        writeStore(state.items);
+        render();
+        toast("اترفعت " + ar(state.items.length) + " منتج");
+      } catch (err) { toast("الملف مش صالح"); }
+    };
+    fr.readAsText(file);
+  }
 
-  var unlocked = false;
-  try { unlocked = sessionStorage.getItem(LS_UNLOCK) === "1"; } catch (e) {}
-  if (unlocked) { unlock(); }
+  /* ---------- التشغيل ---------- */
+  function bindPanel() {
+    $("#prodForm").addEventListener("submit", saveForm);
+    $("#cancelEdit").addEventListener("click", resetForm);
+    $("#exportBtn").addEventListener("click", exportJSON);
+    $("#importBtn").addEventListener("click", function () { $("#importFile").click(); });
+    $("#importFile").addEventListener("change", function () {
+      if (this.files && this.files[0]) { importJSON(this.files[0]); }
+      this.value = "";
+    });
+    $("#resetBtn").addEventListener("click", function () {
+      if (!confirm("هيتم مسح التعديلات المحلية وترجع لبيانات الشيت. تكمل؟")) { return; }
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      state.items = baseItems();
+      render();
+      toast("رجعت بيانات الشيت");
+    });
+    $("#admSearch").addEventListener("input", function () { state.q = this.value; render(); });
+    $("#admCat").addEventListener("change", function () { state.cat = this.value; render(); });
+
+    $("#admRows").addEventListener("click", function (e) {
+      var t = e.target.closest("[data-edit],[data-del],[data-toggle]");
+      if (!t) { return; }
+      var id = t.getAttribute("data-edit") || t.getAttribute("data-del") || t.getAttribute("data-toggle");
+      var it = state.items.filter(function (x) { return x.id === id; })[0];
+      if (!it) { return; }
+      if (t.hasAttribute("data-edit")) { fillForm(it); return; }
+      if (t.hasAttribute("data-toggle")) {
+        it.available = !it.available;
+        if (!it.available) { it.qty = 0; } else if (it.qty === 0) { it.qty = null; }
+        writeStore(state.items);
+        render();
+        return;
+      }
+      if (t.hasAttribute("data-del")) {
+        if (!confirm("تحذف «" + it.title + "»؟")) { return; }
+        state.items = state.items.filter(function (x) { return x.id !== id; });
+        writeStore(state.items);
+        render();
+        toast("اتحذف");
+      }
+    });
+  }
+
+  function start() {
+    var stored = readStore();
+    state.items = stored && stored.length ? stored : baseItems();
+    bindPanel();
+    resetForm();
+    render();
+  }
+
+  function boot() {
+    bindGate();
+    var ok = false;
+    try { ok = sessionStorage.getItem(SESSION) === "1"; } catch (e) {}
+    if (ok) { unlock(); }
+    else { $("#codeInput").focus(); }
+  }
+
+  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", boot); }
+  else { boot(); }
 })();

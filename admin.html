@@ -2,91 +2,114 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>إدارة المتجر — مسار هوم</title>
-<meta name="robots" content="noindex,nofollow,noarchive">
-<meta name="theme-color" content="#fbf7f1">
-<link rel="stylesheet" href="assets/styles.css?v=20261229d">
-<style>
-  .adm-wrap{max-width:1080px; margin:0 auto; padding:18px 14px 60px}
-  .adm-card{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:16px; box-shadow:var(--shadow); margin-bottom:14px}
-  .adm-h{font-size:19px; font-weight:800; margin:0 0 4px}
-  .adm-sub{font-size:12.5px; color:var(--muted); margin:0 0 14px; line-height:1.7}
-  .gate{max-width:380px; margin:40px auto; text-align:center}
-  .gate input{width:100%; padding:12px; border:1px solid var(--line); border-radius:12px; font-family:inherit; font-size:15px; text-align:center; letter-spacing:2px; background:var(--card); color:var(--ink); margin-bottom:10px}
-  .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px}
-  .stat{background:var(--paper-2); border-radius:12px; padding:12px}
-  .stat b{display:block; font-size:20px; font-weight:800}
-  .stat span{font-size:11.5px; color:var(--muted)}
-  table{width:100%; border-collapse:collapse; font-size:12.5px}
-  th,td{padding:8px 6px; border-bottom:1px solid var(--line); text-align:right; vertical-align:top}
-  th{font-size:11.5px; color:var(--muted); font-weight:700}
-  .tbl-wrap{overflow-x:auto}
-  .tbl-wrap table{min-width:720px}
-  select.st{padding:6px 8px; border-radius:9px; border:1px solid var(--line); font-family:inherit; font-size:12px; background:var(--card); color:var(--ink)}
-  .row-actions{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px}
-  .mini{font-size:11.5px; color:var(--muted)}
-  .top-item{display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px dashed var(--line); font-size:12.5px}
-  .top-item:last-child{border-bottom:0}
-  .badge{display:inline-block; padding:2px 8px; border-radius:99px; font-size:10.5px; font-weight:700; background:var(--accent-soft); color:var(--accent-deep)}
-  .empty{padding:26px 0; text-align:center; color:var(--muted); font-size:13px}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة الإدارة — مسار هوم</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#A94F22">
+<link rel="icon" type="image/png" href="assets/logo-mark.png">
+<link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
+
+<div class="topbar">
+  <div class="wrap">
+    <ul class="topbar-list">
+      <li class="topbar-item">لوحة إدارة المنتجات</li>
+    </ul>
+    <span class="topbar-note"><a href="index.html">← رجوع للمتجر</a></span>
+  </div>
+</div>
+
 <header class="hdr">
   <div class="hdr-in">
     <a class="brand" href="index.html">
-      <span class="brand-mark" id="brandMark">م</span>
+      <span class="brand-logo" style="display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--brand);color:#fff;font-weight:800;font-size:17px">م</span>
       <span class="brand-txt">
-        <strong id="brandName">مسار هوم</strong>
-        <small>إدارة المتجر</small>
+        <span class="brand-name">مسار هوم</span>
+        <span class="brand-tag">لوحة الإدارة</span>
       </span>
     </a>
     <div class="hdr-actions">
-      <a class="track-btn" href="index.html" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none">
-        <span>الموقع</span>
-      </a>
+      <a class="btn btn-ghost btn-sm" href="index.html">المتجر</a>
+      <button class="btn btn-ghost btn-sm" id="logoutBtn" hidden>خروج</button>
     </div>
   </div>
 </header>
 
-<main class="adm-wrap">
+<!-- بوابة الدخول -->
+<section class="gate" id="gate">
+  <h1>لوحة إدارة مسار هوم</h1>
+  <p>اكتب كود الإدارة عشان تعدّل المنتجات</p>
+  <input id="codeInput" type="password" inputmode="numeric" autocomplete="off" placeholder="كود الإدارة" aria-label="كود الإدارة">
+  <button class="btn btn-primary btn-block" id="loginBtn">دخول</button>
+  <div class="err" id="gateErr"></div>
+</section>
 
-  <!-- بوابة الكود -->
-  <section class="adm-card gate" id="gate">
-    <h1 class="adm-h">إدارة المتجر</h1>
-    <p class="adm-sub">اكتب كود الإدارة عشان تشوف الطلبات والأرقام.</p>
-    <input id="code" type="password" inputmode="text" placeholder="كود الإدارة" autocomplete="off" spellcheck="false">
-    <button class="btn btn-dark" type="button" id="gateBtn" style="width:100%">دخول</button>
-    <p class="mini" id="gateMsg" style="margin-top:10px;color:#c0392b"></p>
-  </section>
+<!-- اللوحة -->
+<main class="adm" id="panel" hidden>
+  <div class="adm-head">
+    <div>
+      <h1>المنتجات</h1>
+      <p id="admCount">…</p>
+    </div>
+    <div class="adm-actions" style="margin:0">
+      <button class="btn btn-ghost btn-sm" id="exportBtn">نزّل نسخة (JSON)</button>
+      <button class="btn btn-ghost btn-sm" id="importBtn">ارفع نسخة</button>
+      <button class="btn btn-ghost btn-sm" id="resetBtn">رجّع بيانات الشيت</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </div>
 
-  <!-- اللوحة -->
-  <div id="panel" hidden>
-    <section class="adm-card">
-      <h2 class="adm-h">الأرقام</h2>
-      <p class="adm-sub">محسوبة من الطلبات المسجّلة على الجهاز ده (لو الطلبات مربوطة بشيت خاص، الأرقام تيجي منه).</p>
-      <div class="stats" id="stats"></div>
-    </section>
-
-    <section class="adm-card">
-      <h2 class="adm-h">الأكثر طلبًا</h2>
-      <div id="top"></div>
-    </section>
-
-    <section class="adm-card">
-      <h2 class="adm-h">الطلبات</h2>
-      <div class="row-actions">
-        <button class="btn btn-ghost small" type="button" id="csvBtn">تصدير CSV / Excel</button>
-        <button class="btn btn-ghost small" type="button" id="reloadBtn">تحديث</button>
-        <span class="mini" id="countLine"></span>
+  <div class="adm-card">
+    <h2 id="formTitle">إضافة منتج جديد</h2>
+    <form id="prodForm">
+      <div class="adm-grid">
+        <div class="field"><label for="fTitle">اسم المنتج</label><input id="fTitle" required placeholder="مثال: طقم حلل ستانلس ٧ قطع"></div>
+        <div class="field"><label for="fBrand">الماركة</label><input id="fBrand" placeholder="مثال: سيفلاين"></div>
+        <div class="field"><label for="fCat">القسم</label>
+          <select id="fCat">
+            <option>مطبخ</option><option>تنظيم</option><option>تنظيف</option>
+            <option>حمام</option><option>ديكور</option><option>أدوات</option>
+          </select>
+        </div>
+        <div class="field"><label for="fPrice">السعر (جنيه)</label><input id="fPrice" type="number" min="1" step="1" required placeholder="0"></div>
+        <div class="field"><label for="fQty">الكمية</label><input id="fQty" type="number" min="0" step="1" placeholder="اتركها فاضية = مفتوح"></div>
+        <div class="field"><label for="fDisc">خصم ٪</label><input id="fDisc" type="number" min="0" max="95" step="1" placeholder="0"></div>
+        <div class="field" style="grid-column:span 2"><label for="fDesc">الوصف</label><input id="fDesc" placeholder="سطر أو اتنين عن المنتج"></div>
       </div>
-      <div class="tbl-wrap" id="tbl"></div>
-    </section>
+      <div class="adm-actions">
+        <button class="btn btn-primary btn-sm" type="submit" id="saveBtn">أضف المنتج</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="cancelEdit" hidden>إلغاء التعديل</button>
+      </div>
+    </form>
+    <p class="adm-note">التعديلات بتتحفظ في المتصفح ده بس (نسخة عرض). عشان تثبت على الموقع لكل الزوار، نزّل نسخة JSON وابعت الملف لنا.</p>
+  </div>
+
+  <div class="adm-card">
+    <h2>قائمة المنتجات</h2>
+    <div class="toolbar" style="margin-bottom:14px">
+      <label class="search-box" for="admSearch">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+        <input id="admSearch" type="search" placeholder="دوّر في المنتجات…" autocomplete="off">
+      </label>
+      <select class="select" id="admCat" aria-label="فلتر القسم"><option value="">كل الأقسام</option></select>
+    </div>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead>
+          <tr><th>المنتج</th><th>القسم</th><th>السعر</th><th>الكمية</th><th>خصم</th><th>الحالة</th><th></th></tr>
+        </thead>
+        <tbody id="admRows"></tbody>
+      </table>
+    </div>
   </div>
 </main>
 
-<script src="data/config.js?v=20261229d"></script>
-<script src="assets/admin.js?v=20261229d"></script>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="data/config.js"></script>
+<script src="data/settings.js"></script>
+<script src="data/products.js"></script>
+<script src="assets/admin.js"></script>
 </body>
 </html>
