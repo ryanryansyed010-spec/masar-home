@@ -269,7 +269,7 @@
   function applyBrand() {
     var name = SET.site_name || CFG.brand || "مسار هوم";
     var tag = SET.tagline || CFG.tagline || "";
-    var wa = String(CFG.whatsapp || SET.whatsapp_number || "201017382723").replace(/\D/g, "");
+    var wa = String(CFG.whatsapp || SET.whatsapp_number || "201000000000").replace(/\D/g, "");
     CFG.whatsapp = wa;
 
     var el;
@@ -281,10 +281,33 @@
     }
     if ((el = $("#ftrArea"))) { el.textContent = CFG.area || el.textContent; }
     if ((el = $("#year"))) { el.textContent = ar(new Date().getFullYear()); }
-    if ((el = $("#ftrPhone"))) { el.textContent = CFG.phone || ("+" + wa); el.href = "tel:+" + wa; }
+    if ((el = $("#ftrPhone"))) {
+      if (CFG.demoWhatsapp) {
+        el.textContent = "٠١٠٠ ٠٠٠ ٠٠٠٠ (نموذج)";
+        el.removeAttribute("href");
+      } else {
+        el.textContent = CFG.phone || ("+" + wa);
+        el.href = "tel:+" + wa;
+      }
+    }
     var waLink = "https://wa.me/" + wa + "?text=" + encodeURIComponent("السلام عليكم، عايز أستفسر عن منتج من " + name);
-    if ((el = $("#ftrWa"))) { el.href = waLink; el.target = "_blank"; el.rel = "noopener"; }
-    if ((el = $("#mMenuWa"))) { el.href = waLink; el.target = "_blank"; el.rel = "noopener"; }
+    ["#ftrWa", "#mMenuWa"].forEach(function (sel) {
+      var a = $(sel);
+      if (!a) { return; }
+      if (CFG.demoWhatsapp) {
+        a.textContent = "واتساب (نموذج)";
+        a.setAttribute("href", "#");
+        a.onclick = function (ev) {
+          ev.preventDefault();
+          toast("ده نموذج — رقم واتساب المتجر بيتحط بعد الشراء.");
+        };
+      } else {
+        a.href = waLink;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.onclick = null;
+      }
+    });
   }
 
   /* ----------------------------- tile art ----------------------------- */
@@ -655,7 +678,7 @@
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg>' +
           '<span>دي نسخة عرض: مفيش دفع أونلاين. الأوردر بيتبعت على واتساب للتوافق على الشحن، والدفع عند الاستلام.</span>' +
         '</div>' +
-        '<button class="btn btn-primary btn-block" type="submit">ابعت الأوردر على واتساب</button>' +
+        '<button class="btn btn-primary btn-block" type="submit">' + (CFG.demoWhatsapp ? "جهّز الأوردر (نموذج)" : "ابعت الأوردر على واتساب") + '</button>' +
       '</form>';
     $("#coModal").classList.add("on");
     lock(true);
@@ -703,14 +726,45 @@
     $("#coCard").innerHTML =
       '<div class="done">' +
         '<div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"/></svg></div>' +
-        '<h3>تم تجهيز الأوردر</h3>' +
-        '<p>دوس تحت وهتفتح واتساب برسالة الأوردر جاهزة — ابعت الرسالة وهنأكد معاك الشحن.</p>' +
+        '<h3>' + (CFG.demoWhatsapp ? "تم تجهيز الأوردر (نموذج)" : "تم تجهيز الأوردر") + '</h3>' +
+        '<p>' + (CFG.demoWhatsapp
+          ? "ده نموذج تجريبي — مفيش دفع حقيقي. الرسالة دي هي اللي بتوصل للمتجر على واتساب لما رقم المتجر يتحط في إعدادات الموقع."
+          : "دوس تحت وهتفتح واتساب برسالة الأوردر جاهزة — ابعت الرسالة وهنأكد معاك الشحن.") + '</p>' +
         '<span class="order-no">' + esc(id) + '</span>' +
-        '<div><a class="btn btn-wa btn-block" target="_blank" rel="noopener" href="' + esc(url) + '">افتح واتساب وابعت الأوردر</a></div>' +
+        (CFG.demoWhatsapp
+          ? '<pre class="order-msg" id="orderMsg">' + esc(lines.join("\n")) + '</pre>' +
+            '<div><button type="button" class="btn btn-wa btn-block" id="copyOrder">انسخ رسالة الأوردر</button></div>'
+          : '<div><a class="btn btn-wa btn-block" target="_blank" rel="noopener" href="' + esc(url) + '">افتح واتساب وابعت الأوردر</a></div>') +
         '<div style="margin-top:10px"><button class="btn btn-ghost btn-block" data-close="1">رجوع للمتجر</button></div>' +
       '</div>';
 
-    try { window.open(url, "_blank", "noopener"); } catch (err) {}
+    if (CFG.demoWhatsapp) {
+      var cp = $("#copyOrder");
+      if (cp) {
+        cp.onclick = function () {
+          var txt = lines.join("\n");
+          function fb() {
+            var ta = document.createElement("textarea");
+            ta.value = txt;
+            ta.setAttribute("readonly", "readonly");
+            ta.style.position = "fixed";
+            ta.style.top = "-1000px";
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); toast("تم نسخ الرسالة"); }
+            catch (e2) { toast("انسخ الرسالة باليد من الصندوق"); }
+            document.body.removeChild(ta);
+          }
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(txt).then(function () { toast("تم نسخ الرسالة"); }, fb);
+            } else { fb(); }
+          } catch (e) { fb(); }
+        };
+      }
+    } else {
+      try { window.open(url, "_blank", "noopener"); } catch (err) {}
+    }
 
     state.cart = {};
     saveCart();

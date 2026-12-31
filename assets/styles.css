@@ -737,3 +737,12 @@ html[dir="rtl"] .drawer{transform:translateX(-100%)}
   .adm-grid{grid-template-columns:1fr 1fr}
 }
 @media (max-width:760px){ .hero-float{display:none} }
+
+/* رسالة الأوردر في وضع الديمو */
+.order-msg{
+  white-space:pre-wrap; word-break:break-word; text-align:start;
+  background:var(--line-2); border:1px solid var(--line); border-radius:14px;
+  padding:12px 14px; margin:14px 0;
+  font-family:inherit; font-size:13.5px; line-height:1.85; color:var(--ink-2);
+  max-height:230px; overflow:auto;
+}
